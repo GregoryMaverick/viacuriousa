@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7a2418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ViaCuriosa Frankfurt test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17110f);--card:light-dark(#fff,#221a17);--ink:light-dark(#1c1412,#f3ebe6);--mute:light-dark(#6b5d57,#b3a49c);--red:#a3301f;--deep:#7a2418;--line:light-dark(#e8ddd5,#3a2e29);--ok:#2f7d4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+header{background:var(--deep);color:#fff;padding:18px 16px 16px}
+h1{font:600 28px/1.1 "Source Serif 4",Georgia,serif;margin:0 0 4px}
+header p{margin:0;opacity:.85;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:0 14px}
+button{font:600 16px Inter,system-ui,sans-serif;border:0;border-radius:12px;min-height:44px;padding:10px 14px;cursor:pointer;background:var(--line);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.primary{background:var(--red);color:#fff;width:100%;font-size:18px;min-height:56px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.status{font-size:14px;color:var(--mute);margin:10px 0}
+.now{background:var(--card);border:2px solid var(--red);border-radius:16px;padding:16px;margin:14px 0}
+.now h2{font:600 22px/1.15 "Source Serif 4",Georgia,serif;margin:0 0 6px}
+.now .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.now .row button{flex:1 1 120px}
+.list{display:grid;gap:10px}
+.stop{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stop.done{opacity:.7}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.stop h3{margin:0;font-size:17px;line-height:1.25}
+.meta{font-size:13px;color:var(--mute)}
+.dist{font-weight:600;white-space:nowrap;font-size:15px;text-align:right}
+.arrow{display:inline-block;transition:transform .3s}
+.hook{font-size:14px;margin:6px 0 8px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns button{font-size:14px;min-height:40px;padding:8px 12px}
+.btns .play{background:var(--red);color:#fff}
+textarea{width:100%;font:16px Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;background:var(--bg);color:var(--ink);min-height:60px}
+details{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+label{display:block;font-size:14px;margin:10px 0 4px}
+select,input[type=range]{width:100%;font-size:16px;min-height:40px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute);margin-left:4px}
+.tag.ok{background:var(--ok);color:#fff}
+.note{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.arrow{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>ViaCuriosa: Frankfurt</h1>
+<p>Field test: 12 churches. Walk, listen and take notes.</p>
+</header>
+<main>
+<div class="bar"><button id="start" class="primary">Start walk</button></div>
+<div id="status" class="status">Tap Start walk to turn on location and sound. Keep the screen on and the app open while you walk.</div>
+<div id="now"></div>
+<div id="list" class="list"></div>
+
+<details>
+<summary>Settings</summary>
+<label for="voice">Voice</label>
+<select id="voice"></select>
+<label for="rate">Speed: <span id="rateV">1.0</span>×</label>
+<input id="rate" type="range" min="0.8" max="1.3" step="0.05" value="1">
+<label for="radius">Trigger distance: <span id="radV">60</span> m</label>
+<input id="radius" type="range" min="30" max="150" step="10" value="60">
+<label for="cool">Gap between automatic alerts: <span id="coolV">3</span> min</label>
+<input id="cool" type="range" min="0" max="10" step="1" value="3">
+<div class="bar"><button id="test">Test voice</button><button id="reset">Reset visited</button></div>
+<p class="note">Voices come from your phone. On iPhone, better voices can be downloaded in Settings, Accessibility, Spoken Content, Voices, English.</p>
+</details>
+
+<details>
+<summary>Your field notes</summary>
+<p class="note">Notes are saved on this phone. Copy them all and paste them back into Claude after the walk.</p>
+<div class="bar"><button id="copy">Copy all notes</button></div>
+<div id="copied" class="note"></div>
+</details>
+
+<p class="note">Stories are drafts written for testing. Check facts and directions on site before using them anywhere else.</p>
+</main>
+
+<script>
+{
+const STOPS=[
+{id:"nikolai",name:"Alte Nikolaikirche",lat:50.110042,lng:8.682444,
+hook:"Right on the Römerberg, the small red sandstone church with the slim tower is the Alte Nikolaikirche. It started as a chapel for the emperors' court, back when this square was the heart of the free imperial city. If you hear bells playing a tune, that's its carillon. Step inside for the story.",
+story:"You're standing in one of the oldest churches in Frankfurt. It began in the twelve hundreds as a royal chapel, close to where emperors stayed when they came to town. Later the city council used it almost as its own church, which tells you how close faith and politics were in Frankfurt. Look at the size of it. It's modest, especially next to the cathedral down the street. That's the point: this was the city's church, not the empire's. Inside, notice how light and simple it feels compared with a Catholic church. It has been Protestant since the Reformation, so you won't find side altars full of saints. Look up at the gallery and the vaulting instead. Outside, the carillon in the tower plays several times a day, and around Christmas the market fills the square right up to the doors. When you leave, look across the square at the Römer, the stepped gables of the old city hall. For centuries, this little church and that building were the stage for Frankfurt's public life."},
+{id:"paulskirche",name:"Paulskirche",lat:50.111111,lng:8.680833,
+hook:"The round sandstone building ahead is the Paulskirche. It was built as a church, but it's famous for something else: in 1848, Germany's first freely elected parliament met inside. It's now a civic hall, and you can usually walk in for free.",
+story:"This is where modern German democracy was first tried. The building was planned as Frankfurt's main Lutheran church, and its unusual oval shape was meant so everyone could hear the preacher. Then, in May 1848, revolution swept across Europe, and elected delegates from all over the German states marched here to write a constitution. They used this round hall as their parliament. They drafted a list of basic rights, freedom of speech, of the press, equality before the law, that later German constitutions would echo. The attempt failed within a year. The kings refused, and the parliament was dissolved. The building burned in the Second World War, and it was the first major landmark rebuilt afterwards, in time for the hundredth anniversary in 1948. That's why the inside feels so plain and modern. As you enter, look at the huge painted band around the lower hall. It shows the procession of delegates, painted in the 1990s, crowded, colourful and a little chaotic. Upstairs, the main hall is where Germany's Peace Prize of the book trade is awarded every year."},
+{id:"dom",name:"Kaiserdom St. Bartholomäus",lat:50.110556,lng:8.685,
+hook:"The tall red tower ahead is the Kaiserdom. It's called a cathedral, but it never had a bishop. Its fame comes from emperors: for centuries, the kings of the Holy Roman Empire were elected here, and later crowned here too. Go inside to see the room where the electors voted.",
+story:"Welcome to the church of emperors. Frankfurt never had a bishop, so strictly speaking this isn't a cathedral at all. It earned the name because of what happened here. From 1356, a law called the Golden Bull made Frankfurt the place where the prince-electors chose the king of the Romans, the future emperor. From the 1560s, the coronations moved here too. Ten emperors were crowned under this roof. Walk towards the front, then look for a small side chapel on the right of the choir. That's the election chapel, where the electors met behind closed doors. The church is dedicated to Saint Bartholomew, the apostle, and it keeps a relic said to be part of his skull. Look for it in the choir. Before you go, look at the old carved choir stalls and the colourful medieval wall paintings. The tower is about ninety-five metres tall, and on many days you can climb more than three hundred steps to a platform with the best view of the Frankfurt skyline, old city and new towers in one frame."},
+{id:"leonhard",name:"Leonhardskirche",lat:50.108883,lng:8.680467,
+hook:"By the river is the Leonhardskirche. It looks Gothic, but the doorways on the north side are much older: Romanesque, from the twelve hundreds. Inside is a strange piece of stonework, a keystone that seems to hang in the air. Step in if it's open.",
+story:"This church sits on land that Emperor Frederick the Second gave to Frankfurt's citizens in 1219. That first church was Romanesque, with round arches, and its two carved doorways survive on the north side. Have a look before you go in: the round arches and heavy carving are older than almost anything else in the old town. Later, the church was rebuilt as a Gothic hall, taller and lighter, but the builders kept those portals. Inside, look for the side chapel with the hanging keystone. Normally, a keystone sits where the ribs of a vault meet and pushes down on them. Here, the stonemasons showed off: the ribs end in mid-air, and the keystone appears to float, with nothing holding it up. It's a medieval engineering trick, and it still puzzles visitors. This church came through the war in much better shape than most of the old town, and it reopened in 2019 after years of restoration. The colours you see on the walls and vaults are the result of that careful work."},
+{id:"liebfrauen",name:"Liebfrauenkirche",lat:50.1131,lng:8.68139,
+hook:"Just off the shopping streets is the Liebfrauenkirche, the Church of Our Lady. It's run by Capuchin friars and is one of the busiest churches in the city. Look for the carved doorway showing the Three Kings: it's over six hundred years old.",
+story:"Here you are, a few steps from the Zeil, Frankfurt's busiest shopping street, in a church that hardly ever stops. Capuchin friars, in their brown habits, have run it for over a century, and people drop in all day to pray, light a candle or go to confession. Before going inside, find the carved stone doorway with the Three Kings. It dates from around 1420, and it's one of the finest pieces of late Gothic sculpture in Frankfurt. Look at the kings' faces and clothes: the sculptor made them fashionable men of his own time, not distant figures from the Bible. Inside, the church is dim and quiet, a sharp contrast with the street outside. Most of it was rebuilt after the war, but it still keeps the feeling of a working city church rather than a monument. If you have a minute, sit down at the back and watch who comes in. That everyday use is the real story of this place."},
+{id:"karmeliter",name:"Karmeliterkloster",lat:50.109167,lng:8.678056,
+hook:"This old monastery hides one of Frankfurt's great surprises: huge wall paintings from the early 1500s by Jörg Ratgeb, the largest of their kind north of the Alps. The church itself is now an archaeology museum. Look for the cloister.",
+story:"This was a Carmelite monastery, and today it holds two museums: the archaeology museum in the old church, and the city's history institute around the cloister. The reason to come is the cloister walls. Between about 1514 and 1521, the painter Jörg Ratgeb covered them with scenes from the Bible and the history of the Carmelite order. Walk slowly along the walls. They're faded and damaged, but you can still make out crowds of figures, landscapes and buildings. Then think about the painter. A few years after finishing, Ratgeb joined the Peasants' War, the great uprising of 1525. He sided with the rebels, was captured and executed in a brutal way. So the man who painted these calm religious scenes died as a revolutionary. Look for the refectory too, where the monks ate: more of his paintings survive there. The cloister is often free to visit during opening hours, but check at the entrance."},
+{id:"katharinen",name:"Katharinenkirche",lat:50.1132,lng:8.679503,
+hook:"At the Hauptwache, among the shoppers, stands the Katharinenkirche. Frankfurt's most famous son, Johann Wolfgang von Goethe, was baptized here in 1749. Step inside to see its painted galleries.",
+story:"This is the church where Goethe's life as a Frankfurter began. He was baptized here the day after he was born, in August 1749, and later confirmed here as a teenager. The church you see was finished in 1681 and it was the city's main Protestant church in the Baroque era. Inside, look up at the galleries running around the walls. They're decorated with rows of painted panels telling Bible stories, a picture book for the congregation. The building burned in the war, and much of what you see was rebuilt and restored afterwards. Look at the stained glass windows. They are modern, from after the war, and their strong colours are very different from the Baroque interior. Then step back outside and look at the square. The Hauptwache, the small Baroque guardhouse opposite, was built around the same time as the church. In Goethe's day, this was the edge of the old city. Now it's the busiest crossroads in Frankfurt."},
+{id:"dominikaner",name:"Dominikanerkloster",lat:50.1117,lng:8.68778,
+hook:"This is the old Dominican friary, founded in 1233. Today it's the hub of Frankfurt's Protestant church. Its most famous treasure left long ago: the high altarpiece by Hans Holbein the Elder now hangs across the river in the Städel museum.",
+story:"The Dominicans arrived in Frankfurt in the 1230s and built a friary here, on what was then the edge of the old town. Dominicans were preachers, so their church was built for crowds and sermons. Around 1500, the friars commissioned a large altarpiece from Hans Holbein the Elder, father of the more famous Holbein who painted English kings. That altarpiece is now one of the treasures of the Städel museum on the other side of the river. If you visit the Städel, look for it, and remember it was made for this place. After the Reformation, the friary slowly lost its role, and the Second World War left it badly damaged. Today the rebuilt buildings house the offices of the city's Protestant church, and the church itself, the Heiliggeistkirche, is used for services and events. It's not a showpiece, but it's a good example of how Frankfurt's medieval religious buildings were reused rather than lost."},
+{id:"dreikoenig",name:"Dreikönigskirche",lat:50.107217,lng:8.685136,
+hook:"Across the river in Sachsenhausen, the tall neo-Gothic tower on the bank is the Dreikönigskirche, the Church of the Three Kings. The best view of it is from the Eiserner Steg, the iron footbridge. Look back at the skyline from here.",
+story:"The church in front of you looks medieval, but it was built in the 1870s and 80s, in a style called neo-Gothic. The nineteenth century loved the Middle Ages, and Frankfurt wanted a landmark on the Sachsenhausen bank to answer the cathedral tower on the other side. The two towers face each other across the river, and together with the iron footbridge they make one of the classic views of the city. Stand on the riverbank and look across. You'll see the cathedral tower, the old town, and behind them the glass towers of the banking district. It's Frankfurt's whole history in one picture. Inside, the church is Protestant and fairly plain, much of it restored after war damage. Its organ is known for concerts, so check the board by the door for music. Afterwards, walk a few minutes south into the lanes of Alt-Sachsenhausen, the old apple wine taverns are just behind the church."},
+{id:"deutschorden",name:"Deutschordenskirche",lat:50.1064,lng:8.68833,
+hook:"Next to the bridge in Sachsenhausen is the church of the Teutonic Order, the crusading knights. Gothic on the inside, Baroque on the outside. The building next door now holds a museum of icons.",
+story:"The Teutonic Knights were a religious order of knights, founded during the Crusades. They had a base here in Sachsenhausen from the early twelve hundreds, right by the old bridge into Frankfurt. The church was built in the fourteenth century in Gothic style. Then, in the 1700s, the order gave it a new Baroque front, so the outside and the inside belong to different centuries. Look at the facade first, then step inside and notice how the tall Gothic space doesn't quite match it. That mix is very typical of old churches that kept being updated. The order's large house next door, the Deutschordenshaus, now holds the Ikonenmuseum, a museum of Eastern Christian icons. If you have time, it's a good contrast with the Western art you've seen in the other churches today: gold backgrounds, flat faces, and a completely different idea of what a holy image should be."},
+{id:"peters",name:"Peterskirche",lat:50.1174,lng:8.68378,
+hook:"This is the Peterskirche. The church is now a cultural centre for young people, but the old cemetery around it is the real find: Goethe's parents are buried here. Look for the walls covered with old gravestones.",
+story:"The church you see is from the end of the nineteenth century, built in neo-Gothic style. Today it's used as a youth culture church, with concerts, exhibitions and events rather than regular services. The older story is outside. The Peterskirchhof was Frankfurt's main burial ground for centuries, and many of the city's notable families are buried here. Goethe's parents, Johann Caspar Goethe and Catharina Elisabeth Goethe, lie here. His mother was a famous character in her own right, warm, funny and a great letter writer, known to friends as Frau Aja. Walk along the old walls and look at the epitaphs, the carved stone memorials set into them. Some are decorated with skulls, hourglasses and family crests, typical of Baroque attitudes to death. The cemetery was closed for burials in the 1820s, and part of it is now a quiet park in the middle of the city, a good place to pause."},
+{id:"justinus",name:"Justinuskirche (Höchst)",lat:50.098819,lng:8.548839,
+hook:"In Höchst stands one of the oldest buildings in Germany. The Justinuskirche dates back to the 800s, the time of Charlemagne's successors. Go inside and look at the stone columns: their carved tops are original, about twelve hundred years old.",
+story:"This church was built in the first half of the ninth century, only a few decades after Charlemagne's death. That makes it one of the oldest buildings still standing in Germany. The main body is a Carolingian basilica: a central nave lined with columns, and lower aisles on either side. Look closely at the capitals, the carved tops of the columns. Many of them are original, with leaf patterns inspired by Roman designs. Medieval builders here were deliberately copying ancient Rome. Now look towards the altar. The tall Gothic choir is much later, built in the fifteenth century by the Antonites, a religious order that cared for the sick. So you're standing between two worlds: the dark, solid early Middle Ages in the nave, and the light, soaring late Middle Ages in the choir. Outside, walk around the church to see the gardens and the view down to the river Main. The old town of Höchst around you is worth a slow wander too."}
+];
+
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let set=store.get("vc_settings",{radius:60,cool:3,rate:1,voice:""});
+let visited=store.get("vc_visited",{});
+let notes=store.get("vc_notes",{});
+let alerted=store.get("vc_alerted",{});
+let pos=null,heading=null,watch=null,lastAlert=0,current=null,wake=null,actx=null;
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function dist(a,b,c,d){const p=Math.PI/180,h=Math.sin((c-a)*p/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin((d-b)*p/2)**2;return 2*6371000*Math.asin(Math.sqrt(h))}
+function bearing(a,b,c,d){const p=Math.PI/180,y=Math.sin((d-b)*p)*Math.cos(c*p),x=Math.cos(a*p)*Math.sin(c*p)-Math.sin(a*p)*Math.cos(c*p)*Math.cos((d-b)*p);return(Math.atan2(y,x)/p+360)%360}
+function fmt(m){return m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1)+" km"}
+
+// voices
+function loadVoices(){const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const sel=$("voice");if(!vs.length)return;
+ sel.innerHTML=vs.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+ const pref=vs.find(v=>v.name===set.voice)||vs.find(v=>/enhanced|premium/i.test(v.name))||vs.find(v=>/Samantha|Daniel|Google UK|Google US/i.test(v.name))||vs[0];sel.value=pref.name;set.voice=pref.name}
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speak(text,onend){if(!("speechSynthesis" in window)){$("status").textContent="This browser can't speak. Try Safari or Chrome.";return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=speechSynthesis.getVoices().find(v=>v.name===set.voice);if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";
+ u.rate=set.rate;u.onend=()=>{speaking=null;render();onend&&onend()};speechSynthesis.speak(u)}
+let speaking=null;
+function play(id,part){const s=STOPS.find(x=>x.id===id);speaking=id+":"+part;current=id;speak(part==="hook"?s.hook:s.story);render()}
+function stopAudio(){speechSynthesis.cancel();speaking=null;render()}
+
+function chime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[880,1320].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type="sine";g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.25,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.18+.6);o.connect(g).connect(actx.destination);o.start(t+i*.18);o.stop(t+i*.18+.7)})}catch{}}
+
+function render(){
+ const list=STOPS.map(s=>({...s,d:pos?dist(pos.lat,pos.lng,s.lat,s.lng):null,b:pos?bearing(pos.lat,pos.lng,s.lat,s.lng):0}));
+ if(pos)list.sort((a,b)=>a.d-b.d);
+ const cur=current&&list.find(s=>s.id===current);
+ $("now").innerHTML=cur?`<div class="now"><div class="meta">${cur.d!=null?fmt(cur.d)+" away":"Selected stop"}</div><h2>${esc(cur.name)}</h2>
+  <div class="row"><button class="primary" data-a="story" data-id="${cur.id}">${speaking===cur.id+":story"?"Playing story…":"Play full story"}</button></div>
+  <div class="row"><button data-a="hook" data-id="${cur.id}">Replay intro</button><button data-a="stop">Stop audio</button><button data-a="close">Close</button></div></div>`:"";
+ $("list").innerHTML=list.map(s=>`<div class="stop${visited[s.id]?" done":""}">
+  <div class="top"><div><h3>${esc(s.name)}${visited[s.id]?'<span class="tag ok">Heard</span>':""}</h3></div>
+  <div class="dist">${s.d!=null?`<span class="arrow" style="transform:rotate(${Math.round(s.b-(heading||0))}deg)">↑</span> ${fmt(s.d)}`:""}</div></div>
+  <p class="hook">${esc(s.hook.split(". ")[0])}.</p>
+  <div class="btns"><button class="play" data-a="hook" data-id="${s.id}">Intro</button><button data-a="story" data-id="${s.id}">Story</button><button data-a="here" data-id="${s.id}">I'm here</button><button data-a="note" data-id="${s.id}">Note</button></div>
+  <div id="n-${s.id}" ${notes[s.id]?"":"hidden"}><label for="t-${s.id}">Note on ${esc(s.name)}</label><textarea id="t-${s.id}" data-id="${s.id}" placeholder="Did the intro make you go in? Were the directions right? Too long?">${esc(notes[s.id]||"")}</textarea></div>
+ </div>`).join("");
+}
+
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+ if(a==="hook"||a==="story"){unlock();play(id,a);if(a==="story"){visited[id]=Date.now();store.set("vc_visited",visited)}}
+ else if(a==="stop")stopAudio();
+ else if(a==="close"){current=null;render()}
+ else if(a==="here"){unlock();trigger(STOPS.find(s=>s.id===id),true)}
+ else if(a==="note"){const n=$("n-"+id);n.hidden=!n.hidden;if(!n.hidden)$("t-"+id).focus()}});
+document.addEventListener("input",e=>{if(e.target.matches("textarea[data-id]")){notes[e.target.dataset.id]=e.target.value;store.set("vc_notes",notes)}});
+
+function trigger(s,manual){current=s.id;lastAlert=Date.now();chime();if(navigator.vibrate)navigator.vibrate([120,80,120]);setTimeout(()=>{speaking=s.id+":hook";speak(s.hook);render()},900);render()}
+
+function onPos(p){pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&p.coords.speed>0.5)heading=p.coords.heading;
+ const near=STOPS.map(s=>({s,d:dist(pos.lat,pos.lng,s.lat,s.lng)})).sort((a,b)=>a.d-b.d)[0];
+ $("status").textContent=`Location on, accurate to ±${Math.round(pos.acc)} m. Nearest: ${near.s.name}, ${fmt(near.d)}.`;
+ const now=Date.now(),cool=set.cool*60000;
+ if(!speechSynthesis.speaking&&now-lastAlert>cool&&near.d<=set.radius+Math.min(pos.acc,40)){const v=alerted[near.s.id];if(!v||now-v>864e5){alerted[near.s.id]=now;store.set("vc_alerted",alerted);trigger(near.s,false)}}
+ render()}
+function onErr(e){$("status").textContent=e.code===1?"Location is blocked. Allow location for this site in your browser settings, then reload.":"Can't get your location right now. You can still play any stop by hand."}
+
+function unlock(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}}
+async function keepAwake(){try{wake=await navigator.wakeLock?.request("screen")}catch{}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&watch!=null)keepAwake()});
+
+$("start").onclick=()=>{unlock();const u=new SpeechSynthesisUtterance(" ");speechSynthesis.speak(u);
+ if(!navigator.geolocation){onErr({code:2});return}
+ if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;wake?.release?.();$("start").textContent="Start walk";$("status").textContent="Walk paused.";return}
+ watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});keepAwake();
+ $("start").textContent="Pause walk";$("status").textContent="Finding your location…"};
+
+// settings
+const bind=(id,key,out,f=x=>x)=>{const el=$(id);el.value=set[key];$(out).textContent=f(set[key]);el.oninput=()=>{set[key]=+el.value;$(out).textContent=f(set[key]);store.set("vc_settings",set)}};
+bind("rate","rate","rateV",v=>(+v).toFixed(2));bind("radius","radius","radV");bind("cool","cool","coolV");
+$("voice").onchange=e=>{set.voice=e.target.value;store.set("vc_settings",set)};
+$("test").onclick=()=>{unlock();speak("This is how your stories will sound.")};
+$("reset").onclick=()=>{visited={};alerted={};store.set("vc_visited",visited);store.set("vc_alerted",alerted);render()};
+$("copy").onclick=async()=>{const txt=STOPS.map(s=>`${s.name}${visited[s.id]?" (heard)":""}:\n${notes[s.id]||"(no note)"}`).join("\n\n");
+ try{await navigator.clipboard.writeText(txt);$("copied").textContent="Copied. Paste it into your chat with Claude."}catch{$("copied").textContent="Couldn't copy automatically. Open each note and copy it by hand."}};
+render();
+}
+</script>
+</body>
+</html>
