@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7a2418">
+<title>ViaCuriosa Frankfurt test</title>
+<meta name="claude:search" content="Mobile field-test web app for walking tours of Frankfurt churches. Build a loop of nearby churches, wander with proximity alerts, or get turn-by-turn walking directions, with spoken stories and a notes box per stop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17110f);--card:light-dark(#fff,#221a17);--ink:light-dark(#1c1412,#f3ebe6);--mute:light-dark(#6b5d57,#b3a49c);--red:#a3301f;--deep:#7a2418;--line:light-dark(#e8ddd5,#3a2e29);--ok:#2f7d4f;--blue:#1f6feb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+header{background:var(--deep);color:#fff;padding:14px 16px 12px}
+h1{font:600 24px/1.1 "Source Serif 4",Georgia,serif;margin:0 0 2px}
+header p{margin:0;opacity:.85;font-size:13px}
+main{max-width:640px;margin:0 auto;padding:0 14px}
+h2.sec{font:600 20px/1.2 "Source Serif 4",Georgia,serif;margin:22px 0 8px}
+button,.btn{font:600 16px Inter,system-ui,sans-serif;border:0;border-radius:12px;min-height:44px;padding:10px 14px;cursor:pointer;background:var(--line);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.primary{background:var(--red);color:#fff;width:100%;font-size:18px;min-height:52px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.bar>*{flex:1 1 auto}
+.status{font-size:14px;color:var(--mute);margin:8px 0}
+#map{height:46vh;min-height:280px;border-radius:16px;margin:10px 0;border:1px solid var(--line);z-index:0}
+.nav{background:#12351f;color:#fff;border-radius:16px;padding:14px;margin:10px 0;display:flex;gap:14px;align-items:center}
+.nav .big{font-size:42px;line-height:1;width:48px;text-align:center}
+.nav .ins{font-size:19px;font-weight:600;line-height:1.25}
+.nav .sub{font-size:14px;opacity:.85}
+.nav button{background:rgba(255,255,255,.15);color:#fff;margin-left:auto;flex:none}
+.search{display:flex;gap:8px}
+.search input{flex:1;font:16px Inter,system-ui,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.results{display:grid;gap:6px;margin:8px 0}
+.results button{justify-content:flex-start;text-align:left;font-weight:500;font-size:15px;background:var(--card);border:1px solid var(--line)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.chips button{flex:none;font-size:14px;min-height:38px;padding:6px 12px;border-radius:99px}
+.summary{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.summary .big{font:600 22px/1.2 "Source Serif 4",Georgia,serif}
+.now{background:var(--card);border:2px solid var(--red);border-radius:16px;padding:16px;margin:12px 0}
+.now h3{font:600 22px/1.15 "Source Serif 4",Georgia,serif;margin:0 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row>*{flex:1 1 120px}
+.list{display:grid;gap:10px}
+.stop{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stop.done{opacity:.75}
+.stop.added{border:2px solid var(--ok)}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.stop h3{margin:0;font-size:17px;line-height:1.25}
+.meta{font-size:13px;color:var(--mute)}
+.dist{font-weight:600;white-space:nowrap;font-size:15px;text-align:right}
+.arrow{display:inline-block}
+.hook{font-size:14px;margin:6px 0 8px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns button{font-size:14px;min-height:40px;padding:8px 12px}
+.btns .play{background:var(--red);color:#fff}
+.btns .add{background:var(--ok);color:#fff}
+textarea{width:100%;font:16px Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;background:var(--bg);color:var(--ink);min-height:60px}
+details{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+label{display:block;font-size:14px;margin:10px 0 4px}
+label.check{display:flex;gap:10px;align-items:center;font-size:15px}
+label.check input{width:22px;height:22px}
+select,input[type=range]{width:100%;font-size:16px;min-height:40px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute);margin-left:4px}
+.tag.ok{background:var(--ok);color:#fff}
+.note{font-size:13px;color:var(--mute)}
+.leaflet-popup-content{font:14px Inter,system-ui,sans-serif}
+.leaflet-popup-content button{font-size:14px;min-height:36px;padding:6px 10px;margin:6px 4px 0 0}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.tabs button{font-size:14px;padding:8px 6px;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--deep);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pick{display:flex;gap:12px;align-items:flex-start}
+.pick input{width:24px;height:24px;margin-top:2px;flex:none}
+.stop.sel{border:2px solid var(--ok)}
+.teaser{border-color:#1f6feb}
+</style>
+</head>
+<body>
+<header>
+<h1>ViaCuriosa: Frankfurt</h1>
+<p>Field test: Build a loop, Just wander, Go somewhere.</p>
+</header>
+<main>
+<div class="bar"><button id="start" class="primary">Turn on location and sound</button></div>
+<div id="status" class="status">Tap the button to turn on location and sound. Keep the screen on and this page open while you walk.</div>
+<div id="navbox"></div>
+<div id="map" role="application" aria-label="Map of Frankfurt churches"></div>
+<div id="now"></div>
+
+<div class="tabs" role="tablist">
+<button role="tab" data-a="mode" data-m="loop" id="tab-loop">Build a loop</button>
+<button role="tab" data-a="mode" data-m="wander" id="tab-wander">Just wander</button>
+<button role="tab" data-a="mode" data-m="dest" id="tab-dest">Go somewhere</button>
+</div>
+<section id="sec-loop">
+<p class="note">Neighborhood Preview: the best churches within walking distance. Pick 2 to 6 and build a loop that brings you back here.</p>
+<div class="seg" role="group" aria-label="Walking radius"><button data-a="radius" data-r="10">10 min</button><button data-a="radius" data-r="20">20 min</button><button data-a="radius" data-r="30">30 min</button></div>
+<div id="loopList" class="list"></div>
+<div class="row"><button class="primary" id="buildLoop" data-a="build" disabled>Build loop</button></div>
+</section>
+<section id="sec-wander">
+<p class="note">Just Wander: no route. Walk anywhere with the app open. When you come within 50 m of a church you haven't heard, you get a chime and a short spoken teaser saying where it is. Tap Play story to hear the rest, or Dismiss.</p>
+<div class="row"><button class="primary" data-a="wander" id="wanderBtn">Start wandering</button></div>
+</section>
+<section id="sec-dest">
+<p class="note">Destination Mode: walk from here to anywhere, with churches along the way.</p>
+<form class="search" id="sform"><input id="q" type="search" placeholder="Address, place or hotel" autocomplete="off" aria-label="Destination"><button type="submit">Search</button></form>
+<div id="results" class="results"></div>
+<div class="chips" id="chips" aria-label="Walk to a church"></div>
+<p class="note">Or tap anywhere on the map and choose Walk here.</p>
+</section>
+<div id="routebox"></div>
+<div id="corridor"></div>
+
+<h2 class="sec">All 12 churches</h2>
+<div id="list" class="list"></div>
+
+<details>
+<summary>Settings</summary>
+<label class="check"><input id="turnvoice" type="checkbox" checked> Speak turn instructions</label>
+<label class="check"><input id="autoalert" type="checkbox" checked> Play the intro automatically at churches on my route</label>
+<label for="voice">Voice</label>
+<select id="voice"></select>
+<label for="rate">Speed: <span id="rateV">1.0</span>×</label>
+<input id="rate" type="range" min="0.8" max="1.3" step="0.05" value="1">
+<label for="density">Discovery density</label>
+<select id="density"><option value="must">Must-sees only</option><option value="balanced">Balanced</option><option value="deep">Deep cuts (all)</option></select>
+<label for="radius">Church alert distance: <span id="radV">50</span> m</label>
+<input id="radius" type="range" min="30" max="150" step="10" value="50">
+<label for="cool">Just Wander: minimum gap between alerts: <span id="coolV">3</span> min or 120 m</label>
+<input id="cool" type="range" min="0" max="10" step="1" value="3">
+<label for="corr">Suggest churches up to: <span id="corrV">200</span> m off the route</label>
+<input id="corr" type="range" min="100" max="400" step="50" value="200">
+<div class="bar"><button id="test">Test voice</button><button id="reset">Reset visited</button></div>
+<p class="note">Voices come from your phone. On iPhone, better voices can be downloaded in Settings, Accessibility, Spoken Content, Voices, English.</p>
+</details>
+
+<details>
+<summary>Your field notes</summary>
+<label for="t-_dir">Notes on directions and the app in general</label>
+<textarea id="t-_dir" data-id="_dir" placeholder="Wrong turns, late prompts, confusing screens, battery…"></textarea>
+<p class="note">Notes for each church are under its Note button. Everything is saved on this phone. Copy it all and paste it into Claude after the walk.</p>
+<div class="bar"><button id="copy">Copy all notes</button></div>
+<div id="copied" class="note"></div>
+</details>
+
+<p class="note">Stories are drafts written for testing. Check facts and directions on site. Map data © OpenStreetMap contributors. Walking routes by FOSSGIS OSRM. Search by Nominatim.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const STOPS=[
+{id:"nikolai",name:"Alte Nikolaikirche",lat:50.110042,lng:8.682444,
+hook:"Right on the Römerberg, the small red sandstone church with the slim tower is the Alte Nikolaikirche. It started as a chapel for the emperors' court, back when this square was the heart of the free imperial city. If you hear bells playing a tune, that's its carillon. Step inside for the story.",
+story:"You're standing in one of the oldest churches in Frankfurt. It began in the twelve hundreds as a royal chapel, close to where emperors stayed when they came to town. Later the city council used it almost as its own church, which tells you how close faith and politics were in Frankfurt. Look at the size of it. It's modest, especially next to the cathedral down the street. That's the point: this was the city's church, not the empire's. Inside, notice how light and simple it feels compared with a Catholic church. It has been Protestant since the Reformation, so you won't find side altars full of saints. Look up at the gallery and the vaulting instead. Outside, the carillon in the tower plays several times a day, and around Christmas the market fills the square right up to the doors. When you leave, look across the square at the Römer, the stepped gables of the old city hall. For centuries, this little church and that building were the stage for Frankfurt's public life."},
+{id:"paulskirche",name:"Paulskirche",lat:50.111111,lng:8.680833,
+hook:"The round sandstone building ahead is the Paulskirche. It was built as a church, but it's famous for something else: in 1848, Germany's first freely elected parliament met inside. It's now a civic hall, and you can usually walk in for free.",
+story:"This is where modern German democracy was first tried. The building was planned as Frankfurt's main Lutheran church, and its unusual oval shape was meant so everyone could hear the preacher. Then, in May 1848, revolution swept across Europe, and elected delegates from all over the German states marched here to write a constitution. They used this round hall as their parliament. They drafted a list of basic rights, freedom of speech, of the press, equality before the law, that later German constitutions would echo. The attempt failed within a year. The kings refused, and the parliament was dissolved. The building burned in the Second World War, and it was the first major landmark rebuilt afterwards, in time for the hundredth anniversary in 1948. That's why the inside feels so plain and modern. As you enter, look at the huge painted band around the lower hall. It shows the procession of delegates, painted in the 1990s, crowded, colourful and a little chaotic. Upstairs, the main hall is where Germany's Peace Prize of the book trade is awarded every year."},
+{id:"dom",name:"Kaiserdom St. Bartholomäus",lat:50.110556,lng:8.685,
+hook:"The tall red tower ahead is the Kaiserdom. It's called a cathedral, but it never had a bishop. Its fame comes from emperors: for centuries, the kings of the Holy Roman Empire were elected here, and later crowned here too. Go inside to see the room where the electors voted.",
+story:"Welcome to the church of emperors. Frankfurt never had a bishop, so strictly speaking this isn't a cathedral at all. It earned the name because of what happened here. From 1356, a law called the Golden Bull made Frankfurt the place where the prince-electors chose the king of the Romans, the future emperor. From the 1560s, the coronations moved here too. Ten emperors were crowned under this roof. Walk towards the front, then look for a small side chapel on the right of the choir. That's the election chapel, where the electors met behind closed doors. The church is dedicated to Saint Bartholomew, the apostle, and it keeps a relic said to be part of his skull. Look for it in the choir. Before you go, look at the old carved choir stalls and the colourful medieval wall paintings. The tower is about ninety-five metres tall, and on many days you can climb more than three hundred steps to a platform with the best view of the Frankfurt skyline, old city and new towers in one frame."},
+{id:"leonhard",name:"Leonhardskirche",lat:50.108883,lng:8.680467,
+hook:"By the river is the Leonhardskirche. It looks Gothic, but the doorways on the north side are much older: Romanesque, from the twelve hundreds. Inside is a strange piece of stonework, a keystone that seems to hang in the air. Step in if it's open.",
+story:"This church sits on land that Emperor Frederick the Second gave to Frankfurt's citizens in 1219. That first church was Romanesque, with round arches, and its two carved doorways survive on the north side. Have a look before you go in: the round arches and heavy carving are older than almost anything else in the old town. Later, the church was rebuilt as a Gothic hall, taller and lighter, but the builders kept those portals. Inside, look for the side chapel with the hanging keystone. Normally, a keystone sits where the ribs of a vault meet and pushes down on them. Here, the stonemasons showed off: the ribs end in mid-air, and the keystone appears to float, with nothing holding it up. It's a medieval engineering trick, and it still puzzles visitors. This church came through the war in much better shape than most of the old town, and it reopened in 2019 after years of restoration. The colours you see on the walls and vaults are the result of that careful work."},
+{id:"liebfrauen",name:"Liebfrauenkirche",lat:50.1131,lng:8.68139,
+hook:"Just off the shopping streets is the Liebfrauenkirche, the Church of Our Lady. It's run by Capuchin friars and is one of the busiest churches in the city. Look for the carved doorway showing the Three Kings: it's over six hundred years old.",
+story:"Here you are, a few steps from the Zeil, Frankfurt's busiest shopping street, in a church that hardly ever stops. Capuchin friars, in their brown habits, have run it for over a century, and people drop in all day to pray, light a candle or go to confession. Before going inside, find the carved stone doorway with the Three Kings. It dates from around 1420, and it's one of the finest pieces of late Gothic sculpture in Frankfurt. Look at the kings' faces and clothes: the sculptor made them fashionable men of his own time, not distant figures from the Bible. Inside, the church is dim and quiet, a sharp contrast with the street outside. Most of it was rebuilt after the war, but it still keeps the feeling of a working city church rather than a monument. If you have a minute, sit down at the back and watch who comes in. That everyday use is the real story of this place."},
+{id:"karmeliter",name:"Karmeliterkloster",lat:50.109167,lng:8.678056,
+hook:"This old monastery hides one of Frankfurt's great surprises: huge wall paintings from the early 1500s by Jörg Ratgeb, the largest of their kind north of the Alps. The church itself is now an archaeology museum. Look for the cloister.",
+story:"This was a Carmelite monastery, and today it holds two museums: the archaeology museum in the old church, and the city's history institute around the cloister. The reason to come is the cloister walls. Between about 1514 and 1521, the painter Jörg Ratgeb covered them with scenes from the Bible and the history of the Carmelite order. Walk slowly along the walls. They're faded and damaged, but you can still make out crowds of figures, landscapes and buildings. Then think about the painter. A few years after finishing, Ratgeb joined the Peasants' War, the great uprising of 1525. He sided with the rebels, was captured and executed in a brutal way. So the man who painted these calm religious scenes died as a revolutionary. Look for the refectory too, where the monks ate: more of his paintings survive there. The cloister is often free to visit during opening hours, but check at the entrance."},
+{id:"katharinen",name:"Katharinenkirche",lat:50.1132,lng:8.679503,
+hook:"At the Hauptwache, among the shoppers, stands the Katharinenkirche. Frankfurt's most famous son, Johann Wolfgang von Goethe, was baptized here in 1749. Step inside to see its painted galleries.",
+story:"This is the church where Goethe's life as a Frankfurter began. He was baptized here the day after he was born, in August 1749, and later confirmed here as a teenager. The church you see was finished in 1681 and it was the city's main Protestant church in the Baroque era. Inside, look up at the galleries running around the walls. They're decorated with rows of painted panels telling Bible stories, a picture book for the congregation. The building burned in the war, and much of what you see was rebuilt and restored afterwards. Look at the stained glass windows. They are modern, from after the war, and their strong colours are very different from the Baroque interior. Then step back outside and look at the square. The Hauptwache, the small Baroque guardhouse opposite, was built around the same time as the church. In Goethe's day, this was the edge of the old city. Now it's the busiest crossroads in Frankfurt."},
+{id:"dominikaner",name:"Dominikanerkloster",lat:50.1117,lng:8.68778,
+hook:"This is the old Dominican friary, founded in 1233. Today it's the hub of Frankfurt's Protestant church. Its most famous treasure left long ago: the high altarpiece by Hans Holbein the Elder now hangs across the river in the Städel museum.",
+story:"The Dominicans arrived in Frankfurt in the 1230s and built a friary here, on what was then the edge of the old town. Dominicans were preachers, so their church was built for crowds and sermons. Around 1500, the friars commissioned a large altarpiece from Hans Holbein the Elder, father of the more famous Holbein who painted English kings. That altarpiece is now one of the treasures of the Städel museum on the other side of the river. If you visit the Städel, look for it, and remember it was made for this place. After the Reformation, the friary slowly lost its role, and the Second World War left it badly damaged. Today the rebuilt buildings house the offices of the city's Protestant church, and the church itself, the Heiliggeistkirche, is used for services and events. It's not a showpiece, but it's a good example of how Frankfurt's medieval religious buildings were reused rather than lost."},
+{id:"dreikoenig",name:"Dreikönigskirche",lat:50.107217,lng:8.685136,
+hook:"Across the river in Sachsenhausen, the tall neo-Gothic tower on the bank is the Dreikönigskirche, the Church of the Three Kings. The best view of it is from the Eiserner Steg, the iron footbridge. Look back at the skyline from here.",
+story:"The church in front of you looks medieval, but it was built in the 1870s and 80s, in a style called neo-Gothic. The nineteenth century loved the Middle Ages, and Frankfurt wanted a landmark on the Sachsenhausen bank to answer the cathedral tower on the other side. The two towers face each other across the river, and together with the iron footbridge they make one of the classic views of the city. Stand on the riverbank and look across. You'll see the cathedral tower, the old town, and behind them the glass towers of the banking district. It's Frankfurt's whole history in one picture. Inside, the church is Protestant and fairly plain, much of it restored after war damage. Its organ is known for concerts, so check the board by the door for music. Afterwards, walk a few minutes south into the lanes of Alt-Sachsenhausen, the old apple wine taverns are just behind the church."},
+{id:"deutschorden",name:"Deutschordenskirche",lat:50.1064,lng:8.68833,
+hook:"Next to the bridge in Sachsenhausen is the church of the Teutonic Order, the crusading knights. Gothic on the inside, Baroque on the outside. The building next door now holds a museum of icons.",
+story:"The Teutonic Knights were a religious order of knights, founded during the Crusades. They had a base here in Sachsenhausen from the early twelve hundreds, right by the old bridge into Frankfurt. The church was built in the fourteenth century in Gothic style. Then, in the 1700s, the order gave it a new Baroque front, so the outside and the inside belong to different centuries. Look at the facade first, then step inside and notice how the tall Gothic space doesn't quite match it. That mix is very typical of old churches that kept being updated. The order's large house next door, the Deutschordenshaus, now holds the Ikonenmuseum, a museum of Eastern Christian icons. If you have time, it's a good contrast with the Western art you've seen in the other churches today: gold backgrounds, flat faces, and a completely different idea of what a holy image should be."},
+{id:"peters",name:"Peterskirche",lat:50.1174,lng:8.68378,
+hook:"Around the Peterskirche lies the old city cemetery where Goethe's parents are buried. The church itself is now a cultural centre for young people. Look for the walls covered with old carved gravestones.",
+story:"The church you see is from the end of the nineteenth century, built in neo-Gothic style. Today it's used as a youth culture church, with concerts, exhibitions and events rather than regular services. The older story is outside. The Peterskirchhof was Frankfurt's main burial ground for centuries, and many of the city's notable families are buried here. Goethe's parents, Johann Caspar Goethe and Catharina Elisabeth Goethe, lie here. His mother was a famous character in her own right, warm, funny and a great letter writer, known to friends as Frau Aja. Walk along the old walls and look at the epitaphs, the carved stone memorials set into them. Some are decorated with skulls, hourglasses and family crests, typical of Baroque attitudes to death. The cemetery was closed for burials in the 1820s, and part of it is now a quiet park in the middle of the city, a good place to pause."},
+{id:"justinus",name:"Justinuskirche (Höchst)",lat:50.098819,lng:8.548839,
+hook:"In Höchst stands one of the oldest buildings in Germany. The Justinuskirche dates back to the 800s, the time of Charlemagne's successors. Go inside and look at the stone columns: their carved tops are original, about twelve hundred years old.",
+story:"This church was built in the first half of the ninth century, only a few decades after Charlemagne's death. That makes it one of the oldest buildings still standing in Germany. The main body is a Carolingian basilica: a central nave lined with columns, and lower aisles on either side. Look closely at the capitals, the carved tops of the columns. Many of them are original, with leaf patterns inspired by Roman designs. Medieval builders here were deliberately copying ancient Rome. Now look towards the altar. The tall Gothic choir is much later, built in the fifteenth century by the Antonites, a religious order that cared for the sick. So you're standing between two worlds: the dark, solid early Middle Ages in the nave, and the light, soaring late Middle Ages in the choir. Outside, walk around the church to see the gardens and the view down to the river Main. The old town of Höchst around you is worth a slow wander too."}
+];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let set=Object.assign({radius:50,cool:3,rate:1,voice:"",corr:200,turnvoice:true,autoalert:true,density:"balanced",loopMin:10},store.get("vc_settings",{}));
+if(set.radius===60)set.radius=50;
+// draft salience scores (1-100) for the Frankfurt test set
+const SAL={dom:100,paulskirche:95,katharinen:85,nikolai:80,karmeliter:80,leonhard:75,justinus:75,liebfrauen:70,dreikoenig:60,deutschorden:60,peters:55,dominikaner:50};
+STOPS.forEach(s=>s.sal=SAL[s.id]||40);
+const DENS={must:80,balanced:55,deep:0};
+const inDensity=s=>s.sal>=DENS[set.density];
+let mode=store.get("vc_mode","loop"),loopSel=[],wandering=false,lastNudge=null,routeStopsDone={},teaser=null;
+let visited=store.get("vc_visited",{}),notes=store.get("vc_notes",{}),alerted=store.get("vc_alerted",{});
+let pos=null,heading=null,watch=null,lastAlert=0,current=null,wake=null,actx=null,speaking=null;
+let dest=null,waypoints=[],route=null,nav=false,stepIdx=0,announced={},offCount=0,lastReroute=0,routing=false;
+const ROEMER={lat:50.1106,lng:8.6820};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P=Math.PI/180;
+function dist(a,b,c,d){const h=Math.sin((c-a)*P/2)**2+Math.cos(a*P)*Math.cos(c*P)*Math.sin((d-b)*P/2)**2;return 2*6371000*Math.asin(Math.sqrt(h))}
+function bearing(a,b,c,d){const y=Math.sin((d-b)*P)*Math.cos(c*P),x=Math.cos(a*P)*Math.sin(c*P)-Math.sin(a*P)*Math.cos(c*P)*Math.cos((d-b)*P);return(Math.atan2(y,x)/P+360)%360}
+function fmt(m){return m<1000?Math.max(10,Math.round(m/10)*10)+" m":(m/1000).toFixed(1)+" km"}
+const mins=s=>Math.max(1,Math.round(s/60))+" min";
+// distance from point to polyline (meters) + nearest segment index
+function toLine(p,line){let best=1e9,idx=0;const k=Math.cos(p.lat*P)*111320,m=110540;
+ for(let i=0;i<line.length-1;i++){const ax=(line[i][1]-p.lng)*k,ay=(line[i][0]-p.lat)*m,bx=(line[i+1][1]-p.lng)*k,by=(line[i+1][0]-p.lat)*m,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
+  let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const x=ax+t*dx,y=ay+t*dy,d=Math.sqrt(x*x+y*y);if(d<best){best=d;idx=i+t}}
+ return{d:best,idx}}
+const here=()=>pos||ROEMER;
+
+// ---------- speech ----------
+function loadVoices(){const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
+ $("voice").innerHTML=vs.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+ const pref=vs.find(v=>v.name===set.voice)||vs.find(v=>/enhanced|premium/i.test(v.name))||vs.find(v=>/Samantha|Daniel|Google UK|Google US/i.test(v.name))||vs[0];$("voice").value=pref.name;set.voice=pref.name}
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speak(text,tag){if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
+ const v=speechSynthesis.getVoices().find(v=>v.name===set.voice);if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";u.rate=set.rate;
+ speaking=tag||"x";u.onend=u.onerror=()=>{if(speaking===(tag||"x"))speaking=null;renderNow()};speechSynthesis.speak(u)}
+function sayTurn(text){if(!set.turnvoice){buzz();return}
+ if(speaking&&/:story$/.test(speaking)){buzz();return} // don't cut a story; banner + vibration instead
+ speak(text,"turn")}
+function buzz(){if(navigator.vibrate)navigator.vibrate([80,60,80])}
+function chime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[880,1320].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.25,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.18+.6);o.connect(g).connect(actx.destination);o.start(t+i*.18);o.stop(t+i*.18+.7)})}catch{}}
+function unlock(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}}
+function play(id,part){const s=STOPS.find(x=>x.id===id);current=id;speak(part==="hook"?s.hook:s.story,id+":"+part);if(part==="story"){visited[id]=Date.now();store.set("vc_visited",visited)}renderNow();renderList()}
+
+// ---------- map ----------
+const map=L.map("map",{zoomControl:true,attributionControl:true}).setView([ROEMER.lat,ROEMER.lng],15);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+const churchLayer=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map);
+const me=L.circleMarker([0,0],{radius:8,color:"#fff",weight:3,fillColor:"#1f6feb",fillOpacity:1});
+let meOn=false,follow=true;
+map.on("dragstart",()=>{follow=false});
+function drawChurches(){churchLayer.clearLayers();STOPS.forEach(s=>{const added=waypoints.includes(s.id);
+ L.circleMarker([s.lat,s.lng],{radius:added?10:8,color:"#fff",weight:2,fillColor:added?"#2f7d4f":"#a3301f",fillOpacity:1})
+ .bindPopup(`<b>${esc(s.name)}</b><br><button data-a="go" data-id="${s.id}">Walk here</button><button data-a="hook" data-id="${s.id}">Intro</button>`).addTo(churchLayer)})}
+map.on("click",e=>{L.popup().setLatLng(e.latlng).setContent(`<button data-a="pin" data-lat="${e.latlng.lat}" data-lng="${e.latlng.lng}">Walk here</button>`).openOn(map)});
+
+// ---------- routing ----------
+async function getRoute(points){
+ const coords=points.map(p=>`${p.lng.toFixed(6)},${p.lat.toFixed(6)}`).join(";");
+ const r=await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`);
+ if(!r.ok)throw new Error("route "+r.status);const j=await r.json();if(j.code!=="Ok"||!j.routes?.length)throw new Error(j.code||"no route");
+ const rt=j.routes[0],line=rt.geometry.coordinates.map(c=>[c[1],c[0]]),steps=[];
+ rt.legs.forEach((leg,li)=>leg.steps.forEach((s,si)=>{const t=s.maneuver.type;if(t==="depart"&&li>0)return;if(t==="arrive"&&li<rt.legs.length-1){steps.push({lat:s.maneuver.location[1],lng:s.maneuver.location[0],text:`You've reached ${points[li+1].name}`,icon:"⛪",dist:s.distance,wp:true});return}
+  steps.push({lat:s.maneuver.location[1],lng:s.maneuver.location[0],text:stepText(s,t==="arrive"?points[points.length-1].name:""),icon:icon(s),dist:s.distance})}));
+ return{line,steps,distance:rt.distance,duration:rt.distance/1.3}}
+function compass(b){return["north","northeast","east","southeast","south","southwest","west","northwest"][Math.round(b/45)%8]}
+function stepText(s,destName){const m=s.maneuver,t=m.type,mod=m.modifier||"",on=s.name?` onto ${s.name}`:"";
+ if(t==="depart")return`Head ${compass(m.bearing_after)}${s.name?" on "+s.name:""}`;
+ if(t==="arrive")return destName?`You've arrived at ${destName}`:"You've arrived";
+ if(t==="roundabout"||t==="rotary"||t==="exit roundabout")return`At the roundabout, take exit ${m.exit||""}${on}`;
+ if(mod==="uturn")return"Turn around";
+ if(mod==="straight"||t==="continue"||t==="new name")return`Continue straight${on}`;
+ const w={"slight left":"Bear left","slight right":"Bear right","sharp left":"Turn sharp left","sharp right":"Turn sharp right",left:"Turn left",right:"Turn right"}[mod]||"Continue";
+ return w+on}
+function icon(s){const mod=s.maneuver.modifier||"",t=s.maneuver.type;if(t==="arrive")return"⚑";return{left:"←",right:"→","slight left":"↖","slight right":"↗","sharp left":"↙","sharp right":"↘",uturn:"↶"}[mod]||"↑"}
+
+async function planRoute(why,fixed){if(!dest)return;routing=true;renderRoute();
+ const order=waypoints.map(id=>STOPS.find(s=>s.id===id));
+ if(!fixed&&!dest.loop){// order stops along the start→dest line, or the current route
+  const ref=route?route.line:[[here().lat,here().lng],[dest.lat,dest.lng]];
+  order.sort((a,b)=>toLine(a,ref).idx-toLine(b,ref).idx)}
+ const pts=[{...here(),name:"start"},...order.map(s=>({lat:s.lat,lng:s.lng,name:s.name})),dest];
+ try{route=await getRoute(pts);stepIdx=0;announced={};offCount=0;$("status").textContent=why||$("status").textContent}
+ catch(e){route={line:pts.map(p=>[p.lat,p.lng]),steps:[],distance:pts.reduce((a,p,i)=>i?a+dist(pts[i-1].lat,pts[i-1].lng,p.lat,p.lng):0,0),duration:0,failed:true};route.duration=route.distance*1.3/1.3;
+  $("status").textContent="Couldn't get a walking route right now. Showing a straight line. Use Apple Maps or Google Maps below."}
+ routing=false;drawRoute();renderRoute();renderCorridor();renderNav()}
+function drawRoute(){routeLayer.clearLayers();drawChurches();if(!route)return;
+ L.polyline(route.line,{color:route.failed?"#888":"#1f6feb",weight:6,opacity:.85,dashArray:route.failed?"6 8":null}).addTo(routeLayer);
+ L.circleMarker([dest.lat,dest.lng],{radius:9,color:"#fff",weight:3,fillColor:"#111",fillOpacity:1}).bindTooltip(dest.name).addTo(routeLayer);
+ if(!nav)map.fitBounds(L.polyline(route.line).getBounds(),{padding:[30,30]})}
+function setDest(d,wps){dest=d;waypoints=wps||[];route=null;nav=false;routeStopsDone={};$("results").innerHTML="";planRoute(null,!!wps);document.getElementById("map").scrollIntoView({behavior:"smooth",block:"start"})}
+
+function listenTime(){return waypoints.reduce((a,id)=>a+Math.round((STOPS.find(s=>s.id===id).story.split(" ").length+STOPS.find(s=>s.id===id).hook.split(" ").length)/150),0)}
+function renderRoute(){const b=$("routebox");if(!dest){b.innerHTML="";return}
+ if(routing&&!route){b.innerHTML=`<div class="summary">Finding a walking route to ${esc(dest.name)}…</div>`;return}
+ const g=`https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}&travelmode=walking`+(waypoints.length?`&waypoints=${waypoints.map(id=>{const s=STOPS.find(x=>x.id===id);return s.lat+","+s.lng}).join("|")}`:"");
+ const a=`https://maps.apple.com/?daddr=${dest.lat},${dest.lng}&dirflg=w`;
+ b.innerHTML=`<div class="summary"><div class="meta">${dest.loop?"Your loop":"Walking to"}</div><div class="big">${dest.loop?waypoints.length+" churches, back to start":esc(dest.name)}</div>
+ <div>${route?fmt(route.distance)+" · about "+mins(route.duration)+" walking":""}${waypoints.length?` · ${waypoints.length} church stop${waypoints.length>1?"s":""} · about ${listenTime()} min listening`:""}</div>
+ ${route&&route.distance>2000?'<p class="note">Over 2 km: consider the U-Bahn, S-Bahn or tram for part of it.</p>':""}
+ <div class="row">${nav?'<button data-a="endnav">End directions</button>':'<button class="primary" data-a="startnav">Start directions</button>'}</div>
+ <div class="row"><a class="btn" href="${a}" target="_blank" rel="noopener">Apple Maps</a><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><button data-a="clear">Clear</button></div>
+ <p class="note">Apple Maps doesn't take extra stops from a link, so it goes straight to the destination. Switching to another app pauses church alerts here.</p></div>`}
+function renderCorridor(){const c=$("corridor");if(!route||dest?.loop){c.innerHTML="";return}
+ const items=STOPS.filter(s=>inDensity(s)||waypoints.includes(s.id)).map(s=>{const t=toLine(s,route.line);return{s,d:t.d,idx:t.idx}}).filter(x=>x.d<=set.corr||waypoints.includes(x.s.id)).sort((a,b)=>a.idx-b.idx).slice(0,10);
+ if(!items.length){c.innerHTML=`<p class="note">No test churches within ${set.corr} m of this route.</p>`;return}
+ c.innerHTML=`<h2 class="sec">Along your route</h2><div class="list">${items.map(({s,d})=>{const on=waypoints.includes(s.id);const det=Math.round(2*d/80);
+  return`<div class="stop${on?" added":""}"><div class="top"><h3>${esc(s.name)}</h3><div class="dist">${on?"Added":d<40?"On route":"+"+Math.max(1,det)+" min"}</div></div>
+  <p class="hook">${esc(s.hook.split(". ")[0])}.</p><div class="btns">${on?`<button data-a="rm" data-id="${s.id}">Remove stop</button>`:`<button class="add" data-a="add" data-id="${s.id}">Add stop</button>`}<button data-a="hook" data-id="${s.id}">Intro</button></div></div>`}).join("")}</div>`}
+
+// ---------- turn by turn ----------
+function renderNav(){const b=$("navbox");if(!nav||!route){b.innerHTML="";return}
+ if(route.failed||!route.steps.length){b.innerHTML=`<div class="nav"><div class="big">↑</div><div><div class="ins">Head towards ${esc(dest.name)}</div><div class="sub">${pos?fmt(dist(pos.lat,pos.lng,dest.lat,dest.lng))+" straight-line":""}</div></div><button data-a="endnav">End</button></div>`;return}
+ const st=route.steps[Math.min(stepIdx+1,route.steps.length-1)],d=pos?dist(pos.lat,pos.lng,st.lat,st.lng):st.dist;
+ const cur=route.steps[stepIdx];
+ b.innerHTML=`<div class="nav" role="status"><div class="big">${st.icon}</div><div><div class="ins">${esc(st.text)}</div><div class="sub">in ${fmt(d)}${cur&&stepIdx===0?" · "+esc(cur.text):""}</div></div><button data-a="endnav">End</button></div>`}
+function navTick(){if(!nav||!route||!pos)return;
+ const now=Date.now();
+ // arrived?
+ if(dist(pos.lat,pos.lng,dest.lat,dest.lng)<25&&(!dest.loop||waypoints.every(id=>routeStopsDone[id]))){sayTurn(`You've arrived at ${dest.name}.`);nav=false;$("status").textContent=`Arrived at ${dest.name}.`;renderNav();renderRoute();return}
+ if(route.failed||!route.steps.length){renderNav();return}
+ // off route → reroute
+ const off=toLine(pos,route.line).d;
+ if(off>40+Math.min(pos.acc||0,30)){offCount++;if(offCount>=3&&now-lastReroute>20000){lastReroute=now;offCount=0;sayTurn("Rerouting.");planRoute("Off the route, so the route was recalculated.");return}}else offCount=0;
+ // advance steps: pick the next maneuver we haven't passed
+ for(let i=stepIdx+1;i<route.steps.length;i++){const d=dist(pos.lat,pos.lng,route.steps[i].lat,route.steps[i].lng);if(d<18){stepIdx=i;break}}
+ const nx=route.steps[stepIdx+1];
+ if(nx){const d=dist(pos.lat,pos.lng,nx.lat,nx.lng);
+  if(d<40&&!announced[stepIdx+1]){announced[stepIdx+1]=1;sayTurn(nx.wp?nx.text:`In ${Math.max(10,Math.round(d/10)*10)} metres, ${nx.text.charAt(0).toLowerCase()+nx.text.slice(1)}.`)}}
+ renderNav()}
+function startNav(){unlock();if(watch==null)startWatch();nav=true;stepIdx=0;announced={};follow=true;
+ const first=route&&route.steps[0];if(first)sayTurn(first.text+(route.steps[1]?`. Then ${route.steps[1].text.charAt(0).toLowerCase()+route.steps[1].text.slice(1)}.`:"."));
+ renderNav();renderRoute();if(pos)map.setView([pos.lat,pos.lng],17)}
+
+// ---------- church alerts ----------
+function trigger(s){current=s.id;teaser=null;lastAlert=Date.now();chime();buzz();setTimeout(()=>{speak(s.hook,s.id+":hook");renderNow()},900);renderNow()}
+function relDir(s){const b=bearing(pos.lat,pos.lng,s.lat,s.lng);
+ if(heading==null)return"to the "+compass(b);const r=((b-heading)+540)%360-180;
+ return Math.abs(r)<30?"ahead":Math.abs(r)>150?"behind you":r<0?(Math.abs(r)<75?"ahead on your left":"on your left"):(Math.abs(r)<75?"ahead on your right":"on your right")}
+// FR-3.2 Ambient Radar: short directional teaser, user taps for the story
+function radar(){if(!wandering||!pos)return;const now=Date.now();
+ if(speechSynthesis.speaking)return;
+ if(lastNudge){const t=now-lastNudge.t,m=dist(pos.lat,pos.lng,lastNudge.lat,lastNudge.lng);if(t<set.cool*60000&&m<120)return}
+ const cand=STOPS.filter(inDensity).map(s=>({s,d:dist(pos.lat,pos.lng,s.lat,s.lng)})).filter(x=>x.d<=set.radius+Math.min(pos.acc||0,30)).filter(x=>{const v=alerted[x.s.id];return!v||now-v>864e5}).sort((a,b)=>b.s.sal-a.s.sal||a.d-b.d)[0];
+ if(!cand)return;const s=cand.s;alerted[s.id]=now;store.set("vc_alerted",alerted);lastNudge={t:now,lat:pos.lat,lng:pos.lng};
+ current=s.id;teaser=s.id;const d=Math.max(10,Math.round(cand.d/10)*10);
+ const line=`${d} metres ${relDir(s)} is the ${s.name}. ${s.hook.split(". ").slice(1,2).join("")||""}`.replace(/\.\s*$/,"")+". Tap Play story to hear more.";
+ chime();buzz();setTimeout(()=>{speak(line,s.id+":teaser");renderNow()},900);renderNow()}
+// FR-2.6: on a route or loop, play the intro automatically when reaching a chosen stop
+function routeStops(){if(!nav||!pos)return;
+ for(const id of waypoints){if(routeStopsDone[id])continue;const s=STOPS.find(x=>x.id===id);
+  if(dist(pos.lat,pos.lng,s.lat,s.lng)<=set.radius+Math.min(pos.acc||0,30)){routeStopsDone[id]=1;if(set.autoalert)trigger(s);break}}}
+
+// ---------- rendering ----------
+function renderNow(){const cur=current&&STOPS.find(s=>s.id===current);if(!cur){$("now").innerHTML="";return}
+ const d=pos?dist(pos.lat,pos.lng,cur.lat,cur.lng):null;
+ $("now").innerHTML=`<div class="now${teaser===cur.id?" teaser":""}"><div class="meta">${d!=null?fmt(d)+" away":"Selected church"}</div><h3>${esc(cur.name)}</h3>
+ <div class="row"><button class="primary" data-a="story" data-id="${cur.id}">${speaking===cur.id+":story"?"Playing story…":"Play full story"}</button></div>
+ <div class="row"><button data-a="hook" data-id="${cur.id}">${teaser===cur.id?"Intro":"Replay intro"}</button><button data-a="stop">Stop audio</button><button data-a="close">${teaser===cur.id?"Dismiss":"Close"}</button></div></div>`}
+function renderList(){const list=STOPS.map(s=>({...s,d:pos?dist(pos.lat,pos.lng,s.lat,s.lng):null,b:pos?bearing(pos.lat,pos.lng,s.lat,s.lng):0}));if(pos)list.sort((a,b)=>a.d-b.d);
+ $("list").innerHTML=list.map(s=>`<div class="stop${visited[s.id]?" done":""}"><div class="top"><h3>${esc(s.name)}${visited[s.id]?'<span class="tag ok">Heard</span>':""}</h3>
+ <div class="dist">${s.d!=null?`<span class="arrow" style="transform:rotate(${Math.round(s.b-(heading||0))}deg)">↑</span> ${fmt(s.d)}`:""}</div></div>
+ <p class="hook">${esc(s.hook.split(". ")[0])}.</p>
+ <div class="btns"><button class="play" data-a="hook" data-id="${s.id}">Intro</button><button data-a="story" data-id="${s.id}">Story</button><button data-a="go" data-id="${s.id}">Walk here</button><button data-a="here" data-id="${s.id}">I'm here</button><button data-a="note" data-id="${s.id}">Note</button></div>
+ <div id="n-${s.id}" ${notes[s.id]?"":"hidden"}><label for="t-${s.id}">Note on ${esc(s.name)}</label><textarea id="t-${s.id}" data-id="${s.id}" placeholder="Did the alert fire at the door? Did the intro make you go in? Facts and directions right? Open?">${esc(notes[s.id]||"")}</textarea></div></div>`).join("")}
+$("chips").innerHTML=STOPS.map(s=>`<button data-a="go" data-id="${s.id}">${esc(s.name)}</button>`).join("");
+$("t-_dir").value=notes._dir||"";
+
+// ---------- location ----------
+let lastListRender=0;
+function onPos(p){pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
+ if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&p.coords.speed>0.5)heading=p.coords.heading;
+ me.setLatLng([pos.lat,pos.lng]);if(!meOn){me.addTo(map);meOn=true;if(!dest)map.setView([pos.lat,pos.lng],16);if(mode==="loop")renderLoop()}
+ if(nav&&follow)map.panTo([pos.lat,pos.lng],{animate:false});
+ if(!nav)$("status").textContent=`Location on, accurate to ±${Math.round(pos.acc)} m.`;
+ radar();routeStops();navTick();renderNow();
+ if(Date.now()-lastListRender>4000){lastListRender=Date.now();renderList()}}
+function onErr(e){$("status").textContent=e.code===1?"Location is blocked. On iPhone: Settings, Privacy & Security, Location Services, Safari Websites (or Chrome), While Using, Precise on. Then reload.":"Can't get your location right now. You can still plan routes from the Römer and play any church by hand."}
+function startWatch(){if(!navigator.geolocation){onErr({code:2});return}
+ watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});keepAwake();$("start").textContent="Pause walk";$("status").textContent="Finding your location…"}
+async function keepAwake(){try{wake=await navigator.wakeLock?.request("screen")}catch{}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&watch!=null)keepAwake()});
+$("start").onclick=()=>{unlock();try{speechSynthesis.speak(new SpeechSynthesisUtterance(" "))}catch{}
+ if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;wake?.release?.();$("start").textContent="Start walk";$("status").textContent="Walk paused.";return}
+ startWatch()};
+
+// ---------- search ----------
+$("sform").onsubmit=async e=>{e.preventDefault();const q=$("q").value.trim();if(!q)return;$("results").innerHTML='<p class="note">Searching…</p>';
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&bounded=1&viewbox=8.47,50.23,8.80,50.01&q=${encodeURIComponent(q)}`,{headers:{"Accept-Language":"en,de"}});
+  const j=await r.json();if(!j.length){$("results").innerHTML='<p class="note">Nothing found in Frankfurt. Try a street name, or tap the map.</p>';return}
+  window.__res=j;$("results").innerHTML=j.map((x,i)=>`<button data-a="res" data-i="${i}">${esc(x.display_name.split(",").slice(0,3).join(","))}</button>`).join("")}
+ catch{$("results").innerHTML='<p class="note">Search isn\'t working right now. Tap the map to set a destination instead.</p>'}};
+
+// ---------- modes ----------
+function setMode(m){mode=m;store.set("vc_mode",m);for(const k of["loop","wander","dest"]){$("sec-"+k).hidden=k!==m;$("tab-"+k).setAttribute("aria-selected",k===m)}
+ if(m!=="wander"&&wandering){wandering=false;$("wanderBtn").textContent="Start wandering"}
+ if(m==="wander"&&(dest||nav)){nav=false;dest=null;route=null;waypoints=[];routeLayer.clearLayers();drawChurches();renderNav();renderRoute();renderCorridor()}
+ if(m==="loop")renderLoop()}
+const walkMin=s=>dist(here().lat,here().lng,s.lat,s.lng)*1.3/80;
+function renderLoop(){document.querySelectorAll("[data-a=radius]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.r===set.loopMin));
+ const c=STOPS.filter(inDensity).filter(s=>walkMin(s)<=set.loopMin).sort((a,b)=>b.sal-a.sal).slice(0,12);
+ loopSel=loopSel.filter(id=>c.some(s=>s.id===id));
+ $("loopList").innerHTML=c.length?c.map(s=>{const on=loopSel.includes(s.id);return`<label class="stop pick${on?" sel":""}" for="pk-${s.id}"><input type="checkbox" id="pk-${s.id}" data-pick="${s.id}" ${on?"checked":""} ${!on&&loopSel.length>=6?"disabled":""}>
+  <span><b>${esc(s.name)}</b> <span class="meta">· ~${Math.max(1,Math.round(walkMin(s)))} min away</span><br><span class="hook">${esc(s.hook.split(". ")[0])}.</span></span></label>`}).join(""):`<p class="note">No test churches within ${set.loopMin} minutes${pos?"":" of the Römer"}. Try a bigger radius${set.density!=="deep"?" or Deep cuts in Settings":""}.</p>`;
+ const n=loopSel.length;$("buildLoop").disabled=n<2;$("buildLoop").textContent=n<2?"Pick at least 2 churches":`Build loop with ${n} churches`}
+document.addEventListener("change",e=>{const id=e.target.dataset?.pick;if(!id)return;if(e.target.checked){if(loopSel.length<6)loopSel.push(id)}else loopSel=loopSel.filter(x=>x!==id);renderLoop()});
+function buildLoop(){unlock();const start={...here()};let left=loopSel.map(id=>STOPS.find(s=>s.id===id)),cur=start,order=[];
+ while(left.length){left.sort((a,b)=>dist(cur.lat,cur.lng,a.lat,a.lng)-dist(cur.lat,cur.lng,b.lat,b.lng));cur=left.shift();order.push(cur.id)}
+ setDest({lat:start.lat,lng:start.lng,name:"your starting point",loop:true},order)}
+
+// ---------- clicks ----------
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+ if(a==="hook"||a==="story"){unlock();play(id,a)}
+ else if(a==="stop"){speechSynthesis.cancel();speaking=null;renderNow()}
+ else if(a==="close"){if(teaser===current){alerted[current]=Date.now();store.set("vc_alerted",alerted)}current=null;teaser=null;speechSynthesis.cancel();renderNow()}
+ else if(a==="mode")setMode(b.dataset.m);
+ else if(a==="radius"){set.loopMin=+b.dataset.r;save();renderLoop()}
+ else if(a==="pickloop"){}
+ else if(a==="build")buildLoop();
+ else if(a==="wander"){unlock();if(watch==null)startWatch();wandering=!wandering;if(wandering){nav=false;renderNav()}$("wanderBtn").textContent=wandering?"Stop wandering":"Start wandering";$("status").textContent=wandering?"Wandering. Alerts are on for churches within "+set.radius+" m.":"Wandering stopped."}
+ else if(a==="here"){unlock();trigger(STOPS.find(s=>s.id===id))}
+ else if(a==="note"){const n=$("n-"+id);n.hidden=!n.hidden;if(!n.hidden)$("t-"+id).focus()}
+ else if(a==="go"){const s=STOPS.find(x=>x.id===id);map.closePopup();if(mode!=="dest")setMode("dest");setDest({lat:s.lat,lng:s.lng,name:s.name,church:s.id})}
+ else if(a==="pin"){map.closePopup();if(mode!=="dest")setMode("dest");setDest({lat:+b.dataset.lat,lng:+b.dataset.lng,name:"Dropped pin"})}
+ else if(a==="res"){const x=window.__res[+b.dataset.i];setDest({lat:+x.lat,lng:+x.lon,name:x.display_name.split(",")[0]})}
+ else if(a==="add"){if(!waypoints.includes(id))waypoints.push(id);planRoute()}
+ else if(a==="rm"){waypoints=waypoints.filter(w=>w!==id);planRoute()}
+ else if(a==="startnav")startNav();
+ else if(a==="endnav"){nav=false;speechSynthesis.cancel();renderNav();renderRoute()}
+ else if(a==="clear"){loopSel=[];renderLoop();dest=null;route=null;waypoints=[];nav=false;routeLayer.clearLayers();drawChurches();renderNav();renderRoute();renderCorridor()}});
+document.addEventListener("input",e=>{if(e.target.matches("textarea[data-id]")){notes[e.target.dataset.id]=e.target.value;store.set("vc_notes",notes)}});
+
+// ---------- settings ----------
+const save=()=>store.set("vc_settings",set);
+const bind=(id,key,out,f=x=>x)=>{const el=$(id);el.value=set[key];$(out).textContent=f(set[key]);el.oninput=()=>{set[key]=+el.value;$(out).textContent=f(set[key]);save();if(key==="corr")renderCorridor()}};
+bind("rate","rate","rateV",v=>(+v).toFixed(2));bind("radius","radius","radV");bind("cool","cool","coolV");bind("corr","corr","corrV");
+for(const k of["turnvoice","autoalert"]){$(k).checked=set[k];$(k).onchange=()=>{set[k]=$(k).checked;save()}}
+$("density").value=set.density;$("density").onchange=e=>{set.density=e.target.value;save();renderLoop();renderCorridor()};
+$("voice").onchange=e=>{set.voice=e.target.value;save()};
+$("test").onclick=()=>{unlock();speak("In 30 metres, turn left onto Braubachstraße.","x")};
+$("reset").onclick=()=>{visited={};alerted={};store.set("vc_visited",visited);store.set("vc_alerted",alerted);renderList()};
+$("copy").onclick=async()=>{const txt="Directions and app:\n"+(notes._dir||"(no note)")+"\n\n"+STOPS.map(s=>`${s.name}${visited[s.id]?" (heard)":""}:\n${notes[s.id]||"(no note)"}`).join("\n\n");
+ try{await navigator.clipboard.writeText(txt);$("copied").textContent="Copied. Paste it into your chat with Claude."}catch{$("copied").textContent="Couldn't copy automatically. Open each note and copy it by hand."}};
+drawChurches();renderList();setMode(mode);
+
+}
+</script>
+</body>
+</html>
